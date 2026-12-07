@@ -3,8 +3,8 @@
  * every consumer only uses <Monogram />.
  */
 import { useId } from "react";
-import seal768 from "@/assets/gg-seal-768.webp.asset.json";
-import seal1600 from "@/assets/gg-seal-1600.webp.asset.json";
+import seal768 from "@/assets/gg-emblem-768.webp.asset.json";
+import seal1254 from "@/assets/gg-emblem-1254.webp.asset.json";
 
 export function Monogram({ className = "" }: { className?: string }) {
   const id = useId().replace(/:/g, "");
@@ -30,7 +30,7 @@ export function Monogram({ className = "" }: { className?: string }) {
 export function Seal({ className = "" }: { className?: string }) {
   return (
     <div className={className} style={{ filter: "drop-shadow(0 14px 18px rgba(40,24,6,.3)) drop-shadow(0 2px 2px rgba(40,24,6,.35))" }}>
-      <img src={seal768.url} srcSet={`${seal768.url} 768w, ${seal1600.url} 1600w`} sizes="(max-width: 640px) 40vw, 18vw" alt="" className="absolute inset-0 h-full w-full object-contain" decoding="async" />
+      <img src={seal768.url} srcSet={`${seal768.url} 768w, ${seal1254.url} 1222w`} sizes="(max-width: 640px) 40vw, 18vw" alt="" className="absolute inset-0 h-full w-full object-contain" decoding="async" />
     </div>
   );
 }
