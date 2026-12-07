@@ -3,6 +3,7 @@
  * every consumer only uses <Monogram />.
  */
 import { useId } from "react";
+import sealImg from "@/assets/gold-seal.webp.asset.json";
 
 export function Monogram({ className = "" }: { className?: string }) {
   const id = useId().replace(/:/g, "");
@@ -24,40 +25,12 @@ export function Monogram({ className = "" }: { className?: string }) {
   );
 }
 
-/** Gold foil wax-style seal carrying the monogram. */
+/** Photographic champagne-gold wax seal with the monogram pressed into it. */
 export function Seal({ className = "" }: { className?: string }) {
-  const id = useId().replace(/:/g, "");
   return (
-    <div className={`relative ${className}`}>
-      <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full" aria-hidden="true">
-        <defs>
-          <radialGradient id={`s${id}`} cx="35%" cy="30%" r="80%">
-            <stop offset="0" stopColor="#fff4d6" />
-            <stop offset=".22" stopColor="#e2c58e" />
-            <stop offset=".55" stopColor="#a8854b" />
-            <stop offset=".85" stopColor="#6e5426" />
-            <stop offset="1" stopColor="#3f2e12" />
-          </radialGradient>
-          <filter id={`c${id}`} x="-10%" y="-10%" width="120%" height="120%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="7" result="t" />
-            <feDisplacementMap in="SourceGraphic" in2="t" scale="9" />
-          </filter>
-          <filter id={`l${id}`}>
-            <feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2" seed="3" result="n" />
-            <feDiffuseLighting in="n" surfaceScale="1.6" lightingColor="#fff3d2" result="d">
-              <feDistantLight azimuth="225" elevation="55" />
-            </feDiffuseLighting>
-            <feComposite in="d" in2="SourceGraphic" operator="in" />
-            <feBlend in2="SourceGraphic" mode="multiply" />
-          </filter>
-        </defs>
-        <g filter={`url(#c${id})`}>
-          <circle cx="100" cy="100" r="88" fill={`url(#s${id})`} filter={`url(#l${id})`} />
-        </g>
-        <circle cx="100" cy="100" r="66" fill="none" stroke="#fbeecb" strokeOpacity=".55" strokeWidth=".8" />
-        <circle cx="100" cy="100" r="62" fill="none" stroke="#4a3714" strokeOpacity=".5" strokeWidth=".6" />
-      </svg>
-      <Monogram className="absolute left-[20%] top-[32%] h-[36%] w-[60%] drop-shadow-[0_1px_0_rgba(60,40,10,.7)]" />
+    <div className={className} style={{ filter: "drop-shadow(0 10px 14px rgba(40,24,6,.28)) drop-shadow(0 2px 2px rgba(40,24,6,.3))" }}>
+      <img src={sealImg.url} alt="" className="absolute inset-0 h-full w-full object-contain" decoding="async" />
+      <Monogram className="absolute left-[27%] top-[34%] h-[32%] w-[46%] [filter:drop-shadow(0_-1px_0_rgba(70,46,10,.75))_drop-shadow(0_1px_0_rgba(255,244,214,.55))] opacity-90" />
     </div>
   );
 }
