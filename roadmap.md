@@ -1,3 +1,4 @@
 - [x] Build Save the Date page
 - [x] Swap in real GG monogram
+- [x] Editorial redesign after feedback
 - [ ] Swap in real Glitter & Goals lettering lockup (waiting on file)

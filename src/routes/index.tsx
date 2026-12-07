@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import paper from "@/assets/paper.webp.asset.json";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import silk from "@/assets/silk.webp.asset.json";
 import { Seal } from "@/components/soiree/Monogram";
 import { Lockup } from "@/components/soiree/Lockup";
@@ -20,7 +19,6 @@ export const Route = createFileRoute("/")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "preload", as: "image", href: paper.url, type: "image/webp" }],
   }),
   component: Index,
 });
@@ -37,9 +35,7 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 const ramp = (p: number, a: number, b: number) => ease(clamp((p - a) / (b - a)));
 const win = (p: number, a: number, b: number, c: number, d: number) => Math.min(ramp(p, a, b), 1 - ramp(p, c, d));
-
-// timeline (0..1 over ~5 screens)
-const EX_START = 0.46, EX_END = 0.82;
+const EX_START = 0.49, EX_END = 0.8;
 
 function Index() {
   const root = useRef<HTMLDivElement>(null);
@@ -59,20 +55,15 @@ function Index() {
     if (reduced) return;
     const el = root.current, tr = track.current;
     if (!el || !tr) return;
-    let cur = 0, raf = 0;
+    let cur = -1, raf = 0;
     const loop = () => {
       const max = tr.offsetHeight - window.innerHeight;
       const target = max > 0 ? clamp(window.scrollY / max) : 0;
-      cur += (target - cur) * 0.12;
+      cur = cur < 0 ? target : cur + (target - cur) * 0.1;
       if (Math.abs(target - cur) < 0.0002) cur = target;
       const p = cur;
-      const s = el.style;
-      s.setProperty("--arrive", String(1 - ramp(p, 0.0, 0.06)));
-      s.setProperty("--flap", String(ramp(p, 0.03, 0.13)));
-      s.setProperty("--rise", String(ramp(p, 0.11, 0.2)));
-      s.setProperty("--grow", String(ramp(p, 0.17, 0.25)));
-      s.setProperty("--env", String(1 - ramp(p, 0.2, 0.26)));
-      const stages = [win(p, 0.23, 0.28, 0.4, 0.44), win(p, 0.43, 0.47, 0.8, 0.84), ramp(p, 0.84, 0.9)];
+      el.style.setProperty("--p", p.toFixed(4));
+      const stages = [1 - ramp(p, 0.1, 0.17), win(p, 0.19, 0.25, 0.38, 0.43), win(p, 0.44, 0.49, 0.8, 0.84), ramp(p, 0.85, 0.92)];
       el.querySelectorAll<HTMLElement>("[data-stage]").forEach((n, i) => {
         const v = stages[i] ?? 0;
         n.style.setProperty("--v", v.toFixed(4));
@@ -82,10 +73,10 @@ function Index() {
       const local = clamp((p - EX_START) / (EX_END - EX_START)) * ITEMS.length;
       const idx = Math.min(ITEMS.length - 1, Math.floor(local));
       el.querySelectorAll<HTMLElement>("[data-item]").forEach((n, i) => {
-        const f = local - i; // 0..1 within item
-        const v = i === 0 ? 1 - ramp(f, 0.88, 1.06) : i === ITEMS.length - 1 ? ramp(f, -0.06, 0.12) : win(f, -0.06, 0.12, 0.88, 1.06);
-        n.style.setProperty("--iv", v.toFixed(4));
-        n.style.setProperty("--iy", ((f - 0.5) * -24).toFixed(2));
+        const f = local - i;
+        const v = i === 0 ? 1 - ramp(f, 0.78, 0.92) : i === ITEMS.length - 1 ? ramp(f, -0.06, 0.08) : win(f, -0.06, 0.08, 0.78, 0.92);
+        n.style.setProperty("--v", v.toFixed(4));
+        n.style.opacity = v.toFixed(4);
       });
       if (idx !== activeRef.current) { activeRef.current = idx; setActive(idx); }
       raf = requestAnimationFrame(loop);
@@ -105,139 +96,132 @@ function Index() {
     window.setTimeout(focus, 1400);
   }, [reduced]);
 
-  const v = (name: string) => `var(--${name}, 0)`;
-
   return (
-    <div ref={root} className={`relative text-(--ink) ${reduced ? "rm" : ""}`} style={{ "--arrive": 1, "--env": 1 } as CSSProperties}>
-      <a href="#close" onClick={(e) => { e.preventDefault(); jumpToForm(); }} className="gold-btn fixed right-4 top-4 z-50 inline-flex items-center sm:right-8 sm:top-7">
-        Add Me to the List
-      </a>
-
+    <div ref={root} className={`relative bg-(--pearl) text-(--ink) ${reduced ? "rm" : ""}`}>
       <div ref={track} className="track relative" style={{ height: "500svh" }}>
-        <div className="pin sticky top-0 h-svh w-full overflow-hidden bg-(--silk-lo)">
-          {/* silk lining, the deepest plane */}
-          <div className="absolute inset-[-6%]" style={{ transform: `scale(calc(1.12 - ${v("flap")} * .08)) translateY(calc(${v("grow")} * -3%))` }}>
-            <img src={silk.url} alt="" className="h-full w-full object-cover" fetchPriority="low" decoding="async" />
-            <div className="absolute inset-0" style={{ background: "radial-gradient(120% 90% at 15% 10%, transparent 30%, rgba(20,8,45,.75) 100%)" }} />
-          </div>
+        <div className="pin sticky top-0 flex h-svh w-full flex-col overflow-hidden">
+          {/* masthead */}
+          <header className="relative z-30 flex h-14 shrink-0 items-center justify-between border-b border-(--hair) bg-(--pearl) px-5 sm:h-[72px] sm:px-[4.5%]">
+            <p className="font-didone min-w-0 text-[0.58rem] leading-relaxed tracking-[0.3em] sm:text-[0.72rem] sm:tracking-[0.38em]">LYNN'S ANGEL FOUNDATION</p>
+            <p className="label max-lg:!hidden">Sunday, January 17, 2027</p>
+            <a href="#close" onClick={(e) => { e.preventDefault(); jumpToForm(); }} className="gold-btn whitespace-nowrap !px-4 max-sm:!text-[0.58rem] max-sm:!tracking-[0.2em] sm:!px-6">Add Me to the List</a>
+          </header>
 
-          {/* the card that becomes the page */}
-          <div
-            className="card absolute grain overflow-hidden"
-            style={{
-              inset: `calc((1 - ${v("grow")}) * 9%) calc((1 - ${v("grow")}) * 8%)`,
-              transform: `translateY(calc((1 - ${v("rise")}) * 62%))`,
-              boxShadow: "0 40px 90px -30px rgba(20,8,45,.7)",
-              background: `linear-gradient(160deg, var(--pearl) 0%, var(--ivory) 55%, var(--bone) 100%)`,
-            }}
-          >
-            <img src={paper.url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25 mix-blend-multiply" decoding="async" />
-            <div className="hairline-grid absolute inset-0 opacity-60" />
-            <div className="glitter-layer absolute inset-0"><Glitter density={0.7} /></div>
+          <div className="stage-area relative flex-1">
+            <div aria-hidden="true" className="grid12 pointer-events-none absolute inset-y-0 left-[4.5%] right-[4.5%] max-sm:left-5 max-sm:right-5" />
+            <p aria-hidden="true" className="vtext absolute right-[1.6%] top-8 hidden lg:block">Glitter &amp; Goals · Vision Board Soirée · MMXXVII</p>
 
             <main>
-              {/* static arrival for reduced motion only */}
-              <section aria-label="Save the date" className="arrival-static hidden min-h-svh flex-col items-center justify-center gap-6 px-6 text-center">
-                <ArrivalCopy />
+              {/* 1. Arrival */}
+              <section data-stage aria-label="Save the date" className="stage" style={{ "--v": 1, opacity: 1 } as CSSProperties}>
+                <div className="absolute inset-0 hidden lg:block"><Glitter density={0.9} cx={0.3} cy={0.4} /></div>
+                <div className="relative mx-auto grid h-full max-w-[1760px] grid-cols-12 content-center gap-x-6 px-5 sm:px-[4.5%]">
+                  <div className="col-span-12 lg:col-span-8">
+                    <p className="label label-rule reveal"><span>Save the Date</span></p>
+                    <h1 className="mt-[3svh]">
+                      <span className="sr-only">Glitter &amp; Goals Vision Board Soirée</span>
+                      <span className="reveal"><span><Lockup /></span></span>
+                      <span aria-hidden="true" className="reveal didone ghost-fade mt-[1.4svh]" style={{ fontSize: "clamp(3.3rem, min(8.4vw, 13svh), 8.4rem)" }}><span>Vision Board</span></span>
+                      <span aria-hidden="true" className="reveal accent taupe" style={{ fontSize: "clamp(3rem, min(8.4vw, 13svh), 8.4rem)", lineHeight: 0.95 }}><span>Soirée.</span></span>
+                    </h1>
+                  </div>
+                  <div className="drift relative col-span-3 col-start-10 hidden self-center lg:block">
+                    <Plate className="aspect-[3/4]" />
+                  </div>
+                  <dl className="col-span-12 mt-[5svh] grid rule-top sm:grid-cols-3">
+                    <Cell label="The Date"><dd className="didone text-[1.5rem] sm:text-[1.9rem]">Sunday, January 17, 2027</dd></Cell>
+                    <Cell label="Hosted by"><dd className="accent text-[1.4rem] sm:text-[1.7rem]">Lynn's Angel Foundation</dd></Cell>
+                    <Cell label="The Ethos" className="max-sm:hidden"><dd className="font-label text-[0.7rem] tracking-[0.36em]">DREAM | PLAN | CREATE | EXECUTE</dd></Cell>
+                  </dl>
+                </div>
               </section>
 
               {/* 2. Promise */}
-              <section data-stage aria-labelledby="promise-h" className="stage flex items-center px-6 sm:px-[8%]">
-                <div className="relative mx-auto grid w-full max-w-[1200px] gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-20">
-                  <div>
-                    <p className="label label-rule">The Promise</p>
-                    <h2 id="promise-h" className="didone mt-6" style={{ fontSize: "clamp(2.6rem, 6.4vw, 6.2rem)" }}>
-                      Frame your <span className="accent">future</span> for a powerful 2027
+              <section data-stage aria-labelledby="promise-h" className="stage">
+                <div className="relative mx-auto grid h-full max-w-[1500px] grid-cols-12 content-center gap-x-6 px-5 sm:px-[4.5%]">
+                  <div className="drift relative col-span-4 col-start-2 hidden lg:block">
+                    <Plate className="aspect-[4/5]" />
+                    <div className="absolute bottom-0 right-0 bg-(--silk-lo) px-6 py-4 text-center text-(--pearl)">
+                      <p className="didone text-[2rem]">2027</p>
+                    </div>
+                  </div>
+                  <div className="col-span-12 lg:col-span-5 lg:col-start-7">
+                    <p className="label label-rule reveal"><span>The Promise</span></p>
+                    <h2 id="promise-h" className="didone mt-5" style={{ fontSize: "clamp(2.4rem, 4.2vw, 4.4rem)", lineHeight: 1.02 }}>
+                      <span className="reveal"><span>Clarify your vision.</span></span>
+                      <span className="reveal"><span>Frame your <span className="accent taupe">future.</span></span></span>
                     </h2>
+                    <p className="drift mt-7 text-[1.15rem] leading-[1.7] text-(--ink-soft) sm:text-[1.3rem]">Glitter &amp; Goals is a luxury vision board experience designed to help you clarify your vision, set bold goals, and frame your future for a powerful 2027.</p>
+                    <p className="drift mt-6 border-l border-(--hair) pl-6 text-[1.15rem] italic leading-[1.7] sm:text-[1.3rem]">Take time to get specific about what you want to create in the year ahead. Reflect on what matters most to you, give those priorities a place on your vision board, and identify the first steps you can take to bring them to life.</p>
                   </div>
-                  <div className="self-end text-[1.15rem] leading-relaxed text-(--ink-soft) sm:text-[1.35rem]">
-                    <p className="italic">Glitter &amp; Goals is a luxury vision board experience designed to help you clarify your vision, set bold goals, and frame your future for a powerful 2027.</p>
-                    <p className="mt-5 italic">Take time to get specific about what you want to create in the year ahead. Reflect on what matters most to you, give those priorities a place on your vision board, and identify the first steps you can take to bring them to life.</p>
-                  </div>
-                </div>
-                <div className="absolute inset-x-0 bottom-0 bg-(--silk-lo) py-4 text-center sm:py-6">
-                  <p className="font-label text-[0.65rem] tracking-[0.5em] text-(--gold-hi) sm:text-xs">DREAM | PLAN | CREATE | EXECUTE</p>
                 </div>
               </section>
 
               {/* 3. What to Expect */}
-              <section data-stage aria-labelledby="expect-h" className="stage px-6 sm:px-[8%]">
-                <p aria-hidden="true" className="didone ghost pointer-events-none absolute -left-[2%] bottom-[4%] select-none whitespace-nowrap" style={{ fontSize: "clamp(6rem, 22vw, 22rem)" }}>Expect</p>
-                <div className="relative mx-auto grid h-full w-full max-w-[1200px] content-center gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-                  <div>
-                    <p className="label label-rule">An evening in five movements</p>
-                    <h2 id="expect-h" className="didone mt-5" style={{ fontSize: "clamp(2.2rem, 4.6vw, 4.4rem)" }}>
-                      What to <span className="accent">Expect</span>
+              <section data-stage aria-labelledby="expect-h" className="stage">
+                <p aria-hidden="true" className="didone ghost pointer-events-none absolute -bottom-[3%] right-[-1%] select-none whitespace-nowrap max-sm:hidden" style={{ fontSize: "clamp(8rem, 20vw, 22rem)" }}>Expect</p>
+                <div className="relative mx-auto grid h-full max-w-[1500px] grid-cols-12 content-center gap-x-6 px-5 sm:px-[4.5%] max-lg:content-start max-lg:pt-[6svh]">
+                  <div className="col-span-12 lg:col-span-5">
+                    <p className="label label-rule reveal"><span>What to Expect</span></p>
+                    <h2 id="expect-h" className="didone mt-5" style={{ fontSize: "clamp(2.4rem, 4.6vw, 4.8rem)" }}>
+                      <span className="reveal"><span>An evening of</span></span>
+                      <span className="reveal"><span className="accent taupe">intention.</span></span>
                     </h2>
-                    <ul className="mt-8 hidden border-t border-(--hair) lg:block" aria-hidden="true">
+                    <ol className="mt-[4svh] border-t border-(--hair)" aria-hidden="true">
                       {ITEMS.map((it, i) => (
-                        <li key={it.t} className="flex items-center justify-between border-b border-(--hair) py-3 font-label text-[0.7rem] uppercase tracking-[0.28em] transition-colors duration-700"
-                          style={{ color: i === active ? "var(--ink)" : "color-mix(in oklab, var(--ink) 45%, transparent)" }}>
-                          {it.t}
-                          <span className="h-px transition-all duration-700" style={{ width: i === active ? 40 : 0, background: "var(--gold)" }} />
+                        <li key={it.t} className="grid grid-cols-[minmax(0,1fr)_auto] items-center border-b border-(--hair) py-[1.3svh] font-label text-[0.66rem] uppercase tracking-[0.3em] transition-colors duration-700 sm:text-[0.7rem]"
+                          style={{ color: i === active ? "var(--ink)" : "color-mix(in oklab, var(--ink) 42%, transparent)" }}>
+                          <span className="truncate">{it.t}</span>
+                          <span className="h-px transition-all duration-700" style={{ width: i === active ? 44 : 0, background: "var(--gold)" }} />
                         </li>
                       ))}
-                    </ul>
+                    </ol>
                   </div>
-                  <ul className="relative min-h-[46svh] lg:min-h-[420px]">
-                    {ITEMS.map((it) => (
-                      <li key={it.t} data-item className="expect-item absolute inset-0 flex flex-col justify-center"
-                        style={{ opacity: "var(--iv, 0)", filter: "blur(calc((1 - var(--iv, 0)) * 10px))", transform: "translateY(calc(var(--iy, 0) * 1px))", letterSpacing: "calc((1 - var(--iv, 0)) * 0.04em)" }}>
-                        <h3 className="didone" style={{ fontSize: "clamp(2.4rem, 6vw, 5.6rem)" }}>
-                          {it.t.replace(it.a, "")}<span className="accent">{it.a}</span>
+                  <ul className="relative col-span-12 mt-[4svh] min-h-[34svh] lg:col-span-6 lg:col-start-7 lg:mt-0 lg:min-h-[460px]">
+                    {ITEMS.map((it, i) => (
+                      <li key={it.t} data-item className="expect-item absolute inset-0 flex flex-col justify-center" style={{ opacity: i === 0 ? 1 : 0 } as CSSProperties}>
+                        <h3 className="didone" style={{ fontSize: "clamp(2.2rem, 5vw, 5.4rem)", lineHeight: 1 }}>
+                          <span className="reveal"><span>{it.t.replace(it.a, "")}<span className="accent taupe">{it.a}</span></span></span>
                         </h3>
-                        <p className="mt-6 max-w-[34ch] text-[1.2rem] italic leading-relaxed text-(--ink-soft) sm:text-[1.45rem]">{it.d}</p>
+                        <p className="drift mt-[3svh] max-w-[36ch] text-[1.15rem] leading-[1.7] text-(--ink-soft) sm:text-[1.35rem]">{it.d}</p>
                       </li>
                     ))}
                   </ul>
                 </div>
               </section>
 
-              {/* 4. Close */}
-              <section id="close" data-stage aria-labelledby="close-h" className="stage flex flex-col overflow-y-auto">
-                <div className="mx-auto grid w-full max-w-[1200px] flex-1 content-center gap-8 px-6 pt-20 pb-8 sm:px-[8%] lg:grid-cols-[1fr_1fr] lg:gap-20">
-                  <div>
-                    <p className="label label-rule">Save the Date</p>
-                    <h2 id="close-h" className="didone mt-5" style={{ fontSize: "clamp(2rem, 4.4vw, 4.2rem)", lineHeight: 1.02 }}>
-                      A Sophisticated Vision Board Experience with Purpose, <span className="accent">Beauty</span> &amp; Impact.
+              {/* 4. Close: the dark band */}
+              <section id="close" data-stage aria-labelledby="close-h" className="stage on-dark flex flex-col overflow-y-auto bg-(--silk-lo) text-(--pearl)"
+                style={{ backgroundImage: "radial-gradient(90% 120% at 12% 0%, #5b3e99 0%, #3a1f72 35%, #2c1658 70%, #1e0d40 100%)" }}>
+                <div className="absolute inset-0"><Glitter density={0.5} cx={0.25} cy={0.3} /></div>
+                <div className="relative mx-auto grid w-full max-w-[1500px] flex-1 grid-cols-12 content-center gap-x-6 gap-y-8 px-5 py-8 sm:px-[4.5%]">
+                  <div className="col-span-12 lg:col-span-6">
+                    <p className="label label-rule reveal !text-(--gold-hi)"><span>Save the Date</span></p>
+                    <h2 id="close-h" className="didone mt-5" style={{ fontSize: "clamp(2.1rem, 4.4vw, 4.6rem)", lineHeight: 1.04 }}>
+                      <span className="reveal"><span>A Sophisticated Vision Board Experience with Purpose, <span className="accent text-(--gold-hi)">Beauty</span> &amp; Impact.</span></span>
                     </h2>
                   </div>
-                  <div className="self-end"><SignupForm /></div>
+                  <div className="drift col-span-12 self-end lg:col-span-5 lg:col-start-8"><SignupForm /></div>
                 </div>
-                <div className="relative bg-(--silk-lo) px-6 py-5 sm:px-[8%] sm:py-7">
-                  <div className="mx-auto flex max-w-[1200px] flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="font-label text-[0.7rem] tracking-[0.4em] text-(--pearl)">LYNN'S ANGEL FOUNDATION</p>
-                    <p className="font-label text-[0.7rem] tracking-[0.4em] text-(--gold-hi)">TICKET SALES COMING SOON</p>
+                <div className="relative border-t border-[color-mix(in_oklab,var(--pearl)_18%,transparent)] px-5 py-5 sm:px-[4.5%]">
+                  <div className="mx-auto flex max-w-[1500px] flex-col gap-2 sm:flex-row sm:justify-between">
+                    <p className="font-label text-[0.68rem] tracking-[0.4em]">LYNN'S ANGEL FOUNDATION</p>
+                    <p className="font-label text-[0.68rem] tracking-[0.4em] text-(--gold-hi)">TICKET SALES COMING SOON</p>
                   </div>
                 </div>
               </section>
             </main>
           </div>
 
-          {/* envelope front: pocket + flap */}
-          <div className="envelope pointer-events-none absolute inset-0" style={{ opacity: v("env"), transform: `translateY(calc(${v("grow")} * 18%))` }}>
-            <div className="absolute inset-0 grain overflow-hidden" style={{ clipPath: "polygon(0 0, 50% 46%, 100% 0, 100% 100%, 0 100%)" }}>
-              <PaperFace tone="front" />
+          {/* scroll-linked band */}
+          <div aria-hidden="true" className="relative z-20 h-10 shrink-0 overflow-hidden bg-(--ink) sm:h-11">
+            <div className="marquee-track flex h-full items-center whitespace-nowrap" style={{ transform: "translateX(calc(var(--p, 0) * -40%))" }}>
+              {Array.from({ length: 8 }, (_, i) => (
+                <span key={i} className="flex items-center gap-10 pr-10 font-label text-[0.62rem] tracking-[0.5em] text-(--pearl)">
+                  DREAM | PLAN | CREATE | EXECUTE<span className="h-1 w-1 rotate-45" style={{ background: "var(--gold)" }} />
+                </span>
+              ))}
             </div>
-            <div className="absolute inset-0" style={{ perspective: "1600px" }}>
-              <div className="absolute inset-x-0 top-0 h-[50%] origin-top" style={{ transform: `rotateX(calc(${v("flap")} * 178deg))`, transformStyle: "preserve-3d" }}>
-                <div className="absolute inset-0 grain overflow-hidden" style={{ clipPath: "polygon(0 0, 100% 0, 50% 92%)", backfaceVisibility: "hidden", filter: "drop-shadow(0 14px 18px rgba(40,25,60,.35))" }}>
-                  <PaperFace tone="flap" />
-                </div>
-                <div className="absolute inset-0 overflow-hidden" style={{ clipPath: "polygon(0 0, 100% 0, 50% 92%)", transform: "rotateX(180deg)", backfaceVisibility: "hidden" }}>
-                  <img src={silk.url} alt="" className="h-full w-full object-cover" />
-                  <div className="absolute inset-0" style={{ background: "linear-gradient(0deg, rgba(20,8,45,.0), rgba(20,8,45,.55))" }} />
-                </div>
-                <Seal className="absolute left-1/2 top-[92%] h-[clamp(96px,15vmin,170px)] w-[clamp(96px,15vmin,170px)] -translate-x-1/2 -translate-y-1/2" />
-              </div>
-            </div>
-            <div className="absolute inset-0"><Glitter density={1} /></div>
-            {/* 1. Arrival copy, real HTML */}
-            <section aria-label="Save the date" className="absolute inset-x-0 bottom-0 top-[50%] flex flex-col items-center justify-center gap-[2.5svh] px-5 pb-[3svh] pt-[7svh] text-center"
-              style={{ opacity: v("arrive"), transform: `translateY(calc((1 - ${v("arrive")}) * 30px))` }}>
-              <ArrivalCopy />
-            </section>
-            <p className="label label-rule absolute left-10 top-9 hidden sm:inline-flex" style={{ opacity: v("arrive") }} aria-hidden="true">Save the Date</p>
           </div>
         </div>
       </div>
@@ -245,31 +229,21 @@ function Index() {
   );
 }
 
-function ArrivalCopy() {
+function Plate({ className = "" }: { className?: string }) {
   return (
-    <>
-      <h1 className="flex flex-col items-center">
-        <span className="sr-only">Save the Date. Glitter &amp; Goals Vision Board Soirée</span>
-        <Lockup />
-        <span aria-hidden="true" className="mt-4 font-label text-[0.68rem] tracking-[0.5em] text-(--ink-soft) sm:text-xs">VISION BOARD SOIRÉE</span>
-      </h1>
-      <div className="flex flex-col items-center gap-3">
-        <p className="didone text-[1.35rem] tracking-[0.02em] sm:text-[1.7rem]">Sunday, <span className="accent">January 17</span>, 2027</p>
-        <p className="label"><span className="h-px w-8" style={{ background: "var(--gold)" }} />Lynn's Angel Foundation<span className="h-px w-8" style={{ background: "var(--gold)" }} /></p>
-      </div>
-    </>
+    <div className={`plate relative overflow-hidden bg-(--silk-lo) ${className}`}>
+      <img src={silk.url} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover" style={{ transform: "translateY(calc(var(--p, 0) * -6%)) scale(1.15)" }} decoding="async" />
+      <div className="absolute inset-0" style={{ background: "linear-gradient(200deg, rgba(255,255,255,.08), transparent 40%, rgba(20,8,45,.55))" }} />
+      <Seal className="absolute left-1/2 top-1/2 h-[42%] w-auto aspect-square -translate-x-1/2 -translate-y-1/2" />
+    </div>
   );
 }
 
-function PaperFace({ tone }: { tone: "front" | "flap" }) {
-  const light = tone === "flap"
-    ? "linear-gradient(185deg, oklch(0.99 0.005 85) 0%, oklch(0.95 0.017 80) 70%, oklch(0.9 0.026 75) 100%)"
-    : "radial-gradient(130% 100% at 18% 8%, oklch(0.99 0.006 85) 0%, oklch(0.955 0.016 80) 50%, oklch(0.88 0.03 72) 100%)";
+function Cell({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <>
-      <div className="absolute inset-0" style={{ background: light }} />
-      <img src={paper.url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-35 mix-blend-multiply" fetchPriority="high" />
-      <div className="absolute inset-0" style={{ background: "linear-gradient(115deg, transparent 35%, rgba(255,250,240,.45) 50%, transparent 65%)", mixBlendMode: "soft-light" }} />
-    </>
+    <div className={`drift border-(--hair) py-[2.2svh] sm:border-r sm:px-6 sm:first:pl-0 sm:last:border-r-0 max-sm:border-b ${className}`}>
+      <dt className="label mb-2 !text-[0.6rem]">{label}</dt>
+      {children}
+    </div>
   );
 }

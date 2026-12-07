@@ -6,7 +6,7 @@ type Fleck = { x: number; y: number; z: number; r: number; facet: number; tilt: 
  * Faceted glitter. Each fleck reflects only when the light angle meets its own facet
  * angle, plus a periodic shimmer band. Light follows cursor / device tilt / slow drift.
  */
-export function Glitter({ density = 1, className = "" }: { density?: number; className?: string }) {
+export function Glitter({ density = 1, cx = 0.5, cy = 0.42, className = "" }: { density?: number; cx?: number; cy?: number; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -32,14 +32,14 @@ export function Glitter({ density = 1, className = "" }: { density?: number; cla
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       seed = 1337;
-      const base = mobile ? 140 : 320;
+      const base = mobile ? 70 : 170;
       const n = Math.round(base * density * (lowPower ? 0.6 : 1));
       flecks = Array.from({ length: n }, () => {
         // concentrate near seal (center) and headline band, thin elsewhere
         const cluster = rnd() < 0.72;
         const gx = () => (rnd() + rnd() + rnd()) / 3;
-        const x = cluster ? 0.5 + (gx() - 0.5) * 1.1 : rnd();
-        const y = cluster ? 0.42 + (gx() - 0.5) * 0.9 : rnd();
+        const x = cluster ? cx + (gx() - 0.5) * 0.9 : rnd();
+        const y = cluster ? cy + (gx() - 0.5) * 0.8 : rnd();
         const hr = rnd();
         return { x, y, z: rnd(), r: 0.35 + rnd() * 0.9, facet: rnd() * Math.PI * 2, tilt: 0.5 + rnd() * 0.5,
           hue: hr < 0.78 ? 0 : hr < 0.9 ? 1 : 2, phase: rnd() * 10 } as Fleck;
@@ -53,7 +53,7 @@ export function Glitter({ density = 1, className = "" }: { density?: number; cla
     };
     const onVis = () => { running = !document.hidden; if (running) raf = requestAnimationFrame(tick); };
 
-    const colors = [ [244, 226, 186], [196, 170, 240], [255, 255, 255] ] as const;
+    const colors = [ [176, 140, 78], [124, 92, 190], [210, 190, 150] ] as const;
 
     function tick(t: number) {
       if (!running || !ctx) return;
@@ -72,7 +72,7 @@ export function Glitter({ density = 1, className = "" }: { density?: number; cla
         let glint = Math.pow(Math.max(0, align), 60 * f.tilt);
         const band = (f.x + f.y * 0.6) - sweep;
         glint += Math.exp(-(band * band) / 0.0025) * 0.85 * Math.pow(Math.max(0, Math.cos(f.facet)), 6);
-        const base = 0.12 + f.z * 0.12;
+        const base = 0.1 + f.z * 0.14;
         const a = Math.min(1, base + glint);
         const c = colors[f.hue];
         const r = f.r * (0.6 + f.z * 0.8);
@@ -80,7 +80,7 @@ export function Glitter({ density = 1, className = "" }: { density?: number; cla
         ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
         if (glint > 0.5) {
           const s = r * (3 + glint * 5);
-          ctx.strokeStyle = `rgba(255,250,235,${(glint - 0.5) * 1.2})`;
+          ctx.strokeStyle = `rgba(214,182,118,${(glint - 0.5) * 1.3})`;
           ctx.lineWidth = 0.5;
           ctx.beginPath(); ctx.moveTo(px - s, py); ctx.lineTo(px + s, py); ctx.moveTo(px, py - s); ctx.lineTo(px, py + s); ctx.stroke();
         }
@@ -100,7 +100,7 @@ export function Glitter({ density = 1, className = "" }: { density?: number; cla
       window.removeEventListener("deviceorientation", onTilt);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [density]);
+  }, [density, cx, cy]);
 
   return <canvas ref={ref} aria-hidden="true" className={`pointer-events-none absolute inset-0 h-full w-full ${className}`} />;
 }
