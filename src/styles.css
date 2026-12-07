@@ -231,8 +231,8 @@ body { font-family: var(--font-italic); -webkit-font-smoothing: antialiased; tex
 /* Envelope */
 .env-flap { transform: rotateX(calc(var(--open, 0) * 178deg)); }
 .envelope { opacity: calc(1 - var(--leave, 0)); }
-.env-body { transform: translate3d(0, calc(var(--leave, 0) * 18svh), 0) scale(calc(1 + var(--leave, 0) * 0.06)); }
-.env-seal { opacity: calc(1 - var(--open, 0) * 3); transform: translate(-50%, -50%) scale(calc(1 + var(--open, 0) * 0.4)); }
+.env-body { transform: translate3d(0, calc(var(--leave, 0) * 30svh), 0) scale(calc(1 + var(--leave, 0) * 0.08)); }
+.env-seal { opacity: calc(1 - var(--seal, 0)); transform: translate(-50%, calc(-50% - var(--seal, 0) * 6svh)) scale(calc(1 + var(--seal, 0) * 0.25)); }
 .env-light { background: radial-gradient(70% 90% at calc(30% + var(--mx, 0) * 25%) calc(10% + var(--my, 0) * 20%), rgba(255,255,255,.35), rgba(255,255,255,0) 55%, rgba(70,50,30,.07)); mix-blend-mode: soft-light; }
 .lockup-env .lockup { --lock-script: clamp(5.4rem, min(13vw, 15svh), 10rem); --lock-deco: clamp(1.4rem, min(3.2vw, 4.4svh), 2.8rem); --lock-indent: 1.4em; }
 .rm .envelope { display: none; }

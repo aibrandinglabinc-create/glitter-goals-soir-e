@@ -36,7 +36,7 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 const ramp = (p: number, a: number, b: number) => ease(clamp((p - a) / (b - a)));
 const win = (p: number, a: number, b: number, c: number, d: number) => Math.min(ramp(p, a, b), 1 - ramp(p, c, d));
-const EX_START = 0.55, EX_END = 0.82;
+const EX_START = 0.57, EX_END = 0.83;
 
 function Index() {
   const root = useRef<HTMLDivElement>(null);
@@ -68,12 +68,17 @@ function Index() {
       if (Math.abs(target - cur) < 0.0002) cur = target;
       const p = cur;
       el.style.setProperty("--p", p.toFixed(4));
-      el.style.setProperty("--open", ramp(p, 0, 0.07).toFixed(4));
-      el.style.setProperty("--leave", ramp(p, 0.055, 0.13).toFixed(4));
+      // idle hint: the flap lifts a few degrees and settles every few seconds until the guest scrolls
+      const t0 = performance.now() / 1000;
+      const hint = p < 0.004 ? Math.pow(Math.max(0, Math.sin(t0 * 1.15)), 8) * 0.035 : 0;
+      const op = ramp(p, 0.015, 0.13);
+      el.style.setProperty("--open", Math.max(op * op * (3 - 2 * op), hint).toFixed(4));
+      el.style.setProperty("--seal", ramp(p, 0, 0.04).toFixed(4));
+      el.style.setProperty("--leave", ramp(p, 0.12, 0.21).toFixed(4));
       mx += (tx - mx) * 0.06; my += (ty - my) * 0.06;
       if (!moved) { const t = performance.now() / 1000; tx = Math.sin(t * 0.21) * 0.5; ty = Math.cos(t * 0.17) * 0.4; }
       el.style.setProperty("--mx", mx.toFixed(4)); el.style.setProperty("--my", my.toFixed(4));
-      const stages = [win(p, 0.08, 0.13, 0.24, 0.29), win(p, 0.3, 0.35, 0.46, 0.5), win(p, 0.5, 0.55, 0.82, 0.86), ramp(p, 0.87, 0.93)];
+      const stages = [win(p, 0.15, 0.2, 0.3, 0.34), win(p, 0.35, 0.39, 0.48, 0.52), win(p, 0.52, 0.56, 0.83, 0.86), ramp(p, 0.87, 0.93)];
       el.querySelectorAll<HTMLElement>("[data-stage]").forEach((n, i) => {
         const v = stages[i] ?? 0;
         n.style.setProperty("--v", v.toFixed(4));
@@ -141,7 +146,7 @@ function Index() {
                   </div>
                   <dl className="col-span-12 mt-[5svh] grid rule-top sm:grid-cols-3">
                     <Cell label="The Date"><dd className="didone text-[1.5rem] sm:text-[1.9rem]">Sunday, January 17, 2027</dd></Cell>
-                    <Cell label="Hosted by"><dd className="accent text-[1.4rem] sm:text-[1.7rem]">Lynn's Angel Foundation</dd></Cell>
+                    <Cell label="Hosted by"><dd className="font-didone text-[0.95rem] uppercase tracking-[0.3em] sm:text-[1.05rem]">Lynn's Angel Foundation</dd></Cell>
                     <Cell label="The Ethos" className="max-sm:hidden"><dd className="font-label text-[0.7rem] tracking-[0.36em]">DREAM | PLAN | CREATE | EXECUTE</dd></Cell>
                   </dl>
                 </div>

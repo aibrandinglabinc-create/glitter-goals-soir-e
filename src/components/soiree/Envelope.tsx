@@ -28,10 +28,12 @@ export function Envelope() {
         </svg>
 
         {/* front lettering, sits below the flap point */}
-        <div className="par absolute inset-x-0 top-[63%] max-sm:top-[67%] flex flex-col items-center text-center text-(--ink) max-sm:top-[59%]" style={{ "--d": -6 } as React.CSSProperties}>
+        <div className="par absolute inset-x-0 top-[63%] max-sm:top-[66%] flex flex-col items-center text-center text-(--ink)" style={{ "--d": -6 } as React.CSSProperties}>
                     <Lockup className="w-[min(36vw,50svh)] max-sm:w-[78vw]" />
-          <p className="mt-[2.6svh] font-label text-[0.62rem] tracking-[0.42em] sm:text-[0.7rem]">SUNDAY, JANUARY 17, 2027</p>
-          <p className="mt-2 font-italic text-[1.05rem] italic text-(--ink-soft) sm:text-[1.2rem]">Lynn's Angel Foundation</p>
+          <p className="mt-[1.6svh] font-didone text-[0.95rem] uppercase tracking-[0.42em] sm:text-[1.15rem]">Vision Board Soirée</p>
+          <span className="mt-[2.2svh] block h-px w-14 [background:var(--gold)]" />
+          <p className="mt-[2.2svh] font-label text-[0.62rem] tracking-[0.42em] sm:text-[0.7rem]">SUNDAY, JANUARY 17, 2027</p>
+          <p className="mt-[1.2svh] font-label text-[0.6rem] uppercase tracking-[0.42em] text-(--ink-soft) sm:text-[0.66rem]">Lynn's Angel Foundation</p>
         </div>
       </div>
 
@@ -42,7 +44,7 @@ export function Envelope() {
             <img src={paper.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
             <div className="env-light absolute inset-0" />
           </div>
-          <p className="label absolute inset-x-0 top-[14%] justify-center !text-[0.62rem] !tracking-[0.6em] max-sm:top-[18%]">Save the Date</p>
+          <p className="absolute inset-x-0 top-[13%] text-center font-didone text-[clamp(1.5rem,2.6vw,2.6rem)] uppercase tracking-[0.34em] text-(--ink) max-sm:top-[17%] max-sm:text-[1.45rem] max-sm:tracking-[0.26em]">Save the Date</p>
         </div>
         <div className="absolute inset-0" style={{ backfaceVisibility: "hidden", transform: "rotateX(180deg)" }}>
           <div className="absolute inset-0" style={{ clipPath: "polygon(0 100%, 100% 100%, 50% 50%)" }}>
@@ -53,7 +55,7 @@ export function Envelope() {
       </div>
 
       {/* seal at the flap point */}
-      <div className="env-seal absolute left-1/2 top-[50%] w-[clamp(104px,11vw,160px)]">
+      <div className="env-seal absolute left-1/2 top-[50%] w-[clamp(96px,10.5vw,156px)]">
         <div className="par" style={{ "--d": 14 } as React.CSSProperties}>
           <Seal className="relative aspect-square w-full" />
         </div>
